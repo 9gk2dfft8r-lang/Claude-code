@@ -261,7 +261,7 @@ function update(dt){
       else if(o.type==='block')hit(o);
     }
   }
-  S.objs=S.objs.filter(o=>!o.dead&&o.z+o.depth>zNear);
+  S.objs=S.objs.filter(o=>!o.dead&&o.z+(o.depth||0)>zNear);
   updateParts(dt);
   $('score').textContent=Math.floor(S.dist);$('coins').textContent=S.coins;
   renderPowers();
@@ -478,7 +478,7 @@ function render(){
   drawSky();drawGround();
   const list=[];
   for(const t of S.trees)list.push([t.z,'t',t]);
-  for(const o of S.objs)if(o.z<ZFAR&&o.z+o.depth>zNear)list.push([o.type==='block'?o.z+0.01:o.z,'o',o]);
+  for(const o of S.objs)if(o.z<ZFAR&&o.z+(o.depth||0)>zNear)list.push([o.type==='block'?o.z+0.01:o.z,'o',o]);
   list.push([ZP-0.02,'p']);
   list.sort((a,b)=>b[0]-a[0]);
   for(const[z,k,o]of list){
