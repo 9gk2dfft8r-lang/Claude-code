@@ -1,3 +1,5 @@
+<!doctype html>
+<html lang="zh-CN">
 <meta charset="utf-8">
 <title>孙大快跑</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -38,6 +40,7 @@ html,body{height:100%;margin:0;overflow:hidden;background:var(--night);color:var
 .stat b{display:block;font-family:var(--display);font-size:26px;font-variant-numeric:tabular-nums}
 .stat span{font-size:12px;opacity:.7}
 .newbest{color:var(--ember);font-weight:700;margin:0 0 8px;font-size:14px}
+.portrait{display:block;width:120px;height:140px;margin:-8px auto 4px}
 .go-title{font-family:var(--display);font-size:40px;margin:0;color:var(--ink)}
 @media (max-width:420px){.title{font-size:46px}.pill{font-size:17px}}
 @media (prefers-reduced-motion:reduce){.btn{transition:none}}
@@ -56,8 +59,9 @@ html,body{height:100%;margin:0;overflow:hidden;background:var(--night);color:var
 
   <div class="overlay" id="startScreen">
     <div class="card">
+      <canvas class="portrait" id="portraitStart" aria-label="孙大"></canvas>
       <h1 class="title">孙大快跑</h1>
-      <p class="sub">森林小路上一路狂奔，躲开路障，捡金币！</p>
+      <p class="sub">糖豆脸的孙大在森林小路上一路狂奔，躲开路障，捡金币！</p>
       <div class="keys">
         <kbd>← →  /  左右滑</kbd><span>换跑道</span>
         <kbd>↑ 空格 /  上滑</kbd><span>跳过矮栅栏</span>
@@ -79,13 +83,14 @@ html,body{height:100%;margin:0;overflow:hidden;background:var(--night);color:var
 
   <div class="overlay" id="overScreen" hidden>
     <div class="card">
+      <canvas class="portrait" id="portraitOver" aria-label="孙大"></canvas>
       <p class="go-title">哎哟，撞了！</p>
       <div class="stats">
         <div class="stat"><b id="goDist">0</b><span>跑了(米)</span></div>
         <div class="stat"><b id="goCoins">0</b><span>金币</span></div>
         <div class="stat"><b id="goBest">0</b><span>最高(米)</span></div>
       </div>
-      <p class="newbest" id="newBest" hidden>新纪录！孙大破自己记录啦</p>
+      <p class="newbest" id="newBest" hidden>新纪录！孙大刷新了自己的纪录</p>
       <button class="btn" id="againBtn">再跑一次</button>
     </div>
   </div>
@@ -385,7 +390,66 @@ function drawPower(o){
   }
 }
 
-/* Sun Da, seen from behind: spiky hair, red headband with flying tails, orange hoodie, yellow backpack */
+/* Sun Da: a girl whose face is a glossy jelly bean, pigtails with bows, a shirt with a big 大 on it.
+   front=false draws her from behind (in game); she turns round to look back while jumping or falling. */
+function drawGirl(g,u,o){
+  const {sw=0,air=false,front=false,dead=0,t=0,wave=0}=o;
+  const BEAN='#ff9cbd',BEAN2='#f07aa3',SHIRT='#4da8ff',SKIRT='#ff5c8a',INK='#2b1a12';
+  // legs
+  for(const side of[-1,1]){
+    const lift=air?0.18:Math.max(0,sw*side)*0.22,lx=side*0.12;
+    g.fillStyle=BEAN;g.fillRect(u(lx-.07),u(-.62),u(.14),u(.5-lift));
+    g.fillStyle='#fff';g.fillRect(u(lx-.08),u(-.3-lift),u(.16),u(.18));
+    g.fillStyle='#e0262b';g.beginPath();g.roundRect(u(lx-.1),u(-.13-lift),u(.2),u(.13),u(.05));g.fill();
+  }
+  // skirt
+  g.fillStyle=SKIRT;g.beginPath();g.moveTo(u(-.24),u(-.86));g.lineTo(u(.24),u(-.86));g.lineTo(u(.36),u(-.56));g.quadraticCurveTo(0,u(-.5),u(-.36),u(-.56));g.closePath();g.fill();
+  g.fillStyle='#fff';for(let i=-2;i<=2;i++){g.beginPath();g.arc(u(i*.14),u(-.57),u(.025),0,7);g.fill();}
+  // arms
+  for(const side of[-1,1]){
+    let a=dead?-1.2:sw*side*0.5;if(wave&&side===1)a=-2.4+Math.sin(t*8)*.3;
+    g.save();g.translate(u(side*.27),u(-1.18));g.rotate(side*0.25+a*0.4*(wave&&side===1?2.5:1));
+    g.fillStyle=SHIRT;g.fillRect(u(-.07),0,u(.14),u(.14));
+    g.fillStyle=BEAN;g.fillRect(u(-.05),u(.13),u(.1),u(.24));g.beginPath();g.arc(0,u(.39),u(.07),0,7);g.fill();g.restore();
+  }
+  // shirt with a big 大
+  g.fillStyle=SHIRT;g.beginPath();g.roundRect(u(-.28),u(-1.26),u(.56),u(.46),u(.12));g.fill();
+  g.fillStyle='#fff';g.beginPath();g.arc(0,u(-1.03),u(.17),0,7);g.fill();
+  g.fillStyle='#e0262b';g.font=`900 ${u(.27)}px "PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif`;g.textAlign='center';g.textBaseline='middle';g.fillText('大',0,u(-1.02));
+  // pigtails (behind the head when seen from the front, beside it from behind)
+  const swing=Math.sin(t*14)*.05*(air?0:1)+(air?.08:0);
+  for(const side of[-1,1]){
+    g.fillStyle='#4a2a1c';g.beginPath();g.ellipse(u(side*(.3+swing*side)),u(-1.48),u(.08),u(.17),side*.5,0,7);g.fill();
+    g.fillStyle='#ff3d6e';g.beginPath();g.moveTo(u(side*.22),u(-1.62));g.lineTo(u(side*.34),u(-1.74));g.lineTo(u(side*.36),u(-1.56));g.closePath();g.fill();
+    g.beginPath();g.moveTo(u(side*.22),u(-1.62));g.lineTo(u(side*.1),u(-1.74));g.lineTo(u(side*.1),u(-1.54));g.closePath();g.fill();
+    g.fillStyle='#ffc83d';g.beginPath();g.arc(u(side*.22),u(-1.62),u(.035),0,7);g.fill();
+  }
+  // jelly-bean head: a tilted glossy bean
+  g.save();g.translate(0,u(-1.5));g.rotate(-.12);
+  const gr=g.createLinearGradient(u(-.25),u(-.3),u(.25),u(.3));gr.addColorStop(0,'#ffc2d6');gr.addColorStop(.5,BEAN);gr.addColorStop(1,BEAN2);
+  g.fillStyle=gr;g.beginPath();
+  g.moveTo(u(-.05),u(-.3));
+  g.bezierCurveTo(u(.22),u(-.36),u(.3),u(-.12),u(.27),u(.06));
+  g.bezierCurveTo(u(.24),u(.26),u(.08),u(.33),u(-.06),u(.3));
+  g.bezierCurveTo(u(-.24),u(.27),u(-.3),u(.1),u(-.26),u(-.08));
+  g.bezierCurveTo(u(-.23),u(-.24),u(-.18),u(-.28),u(-.05),u(-.3));
+  g.fill();
+  g.strokeStyle='rgba(176,54,100,.45)';g.lineWidth=u(.015);g.stroke();
+  g.fillStyle='rgba(255,255,255,.75)';g.beginPath();g.ellipse(u(-.12),u(-.17),u(.07),u(.035),-.5,0,7);g.fill();
+  g.beginPath();g.arc(u(-.02),u(-.22),u(.015),0,7);g.fill();
+  if(front){
+    if(dead){
+      g.strokeStyle=INK;g.lineWidth=u(.03);g.lineCap='round';
+      for(const ex of[-.09,.09]){g.beginPath();g.moveTo(u(ex-.04),u(-.06));g.lineTo(u(ex+.04),u(.02));g.moveTo(u(ex+.04),u(-.06));g.lineTo(u(ex-.04),u(.02));g.stroke();}
+      g.beginPath();g.ellipse(0,u(.14),u(.04),u(.05),0,0,7);g.stroke();
+    }else{
+      for(const ex of[-.09,.09]){g.fillStyle=INK;g.beginPath();g.ellipse(u(ex),u(-.03),u(.04),u(.06),0,0,7);g.fill();g.fillStyle='#fff';g.beginPath();g.arc(u(ex+.015),u(-.05),u(.016),0,7);g.fill();}
+      g.fillStyle='rgba(255,90,130,.55)';for(const ex of[-.17,.17]){g.beginPath();g.ellipse(u(ex),u(.08),u(.05),u(.03),0,0,7);g.fill();}
+      g.strokeStyle=INK;g.lineWidth=u(.025);g.lineCap='round';g.beginPath();g.arc(0,u(.08),u(.06),.2,Math.PI-.2);g.stroke();
+    }
+  }
+  g.restore();
+}
 function drawRunner(){
   const sliding=S.slide>0&&S.py<0.05,dead=S.dead;
   shadow(S.px,ZP,.45);
@@ -393,46 +457,9 @@ function drawRunner(){
   ctx.save();ctx.translate(bx,by);
   if(dead){ctx.rotate(Math.min(1.4,dead*3)*(S.lane>=0?1:-1));}
   const u=v=>v*s;
-  const ph=S.phase,air=S.py>0.05;
   if(sliding){ctx.scale(1.1,0.55);}
-  const sw=dead?0:Math.sin(ph);
-  // legs
-  for(const side of[-1,1]){
-    const lift=air?0.18:Math.max(0,sw*side)*0.22;
-    const lx=side*0.13;
-    ctx.fillStyle='#2f4f8a';ctx.fillRect(u(lx-.08),u(-.62),u(.16),u(.5-lift));
-    ctx.fillStyle='#f4f0e8';ctx.fillRect(u(lx-.1),u(-.14-lift),u(.2),u(.14));
-    ctx.fillStyle='#e04a2b';ctx.fillRect(u(lx-.1),u(-.08-lift),u(.2),u(.06));
-  }
-  // shorts
-  ctx.fillStyle='#24406f';ctx.beginPath();ctx.roundRect(u(-.26),u(-.78),u(.52),u(.24),u(.06));ctx.fill();
-  // arms
-  for(const side of[-1,1]){
-    const a=dead?-1:sw*side*0.5;
-    ctx.save();ctx.translate(u(side*.3),u(-1.12));ctx.rotate(side*0.25+a*0.4);
-    ctx.fillStyle='#ff6a2b';ctx.fillRect(u(-.07),0,u(.14),u(.38));
-    ctx.fillStyle='#f2c49b';ctx.beginPath();ctx.arc(0,u(.42),u(.07),0,7);ctx.fill();ctx.restore();
-  }
-  // torso
-  ctx.fillStyle='#ff6a2b';ctx.beginPath();ctx.roundRect(u(-.3),u(-1.2),u(.6),u(.48),u(.12));ctx.fill();
-  ctx.fillStyle='#d9531c';ctx.fillRect(u(-.3),u(-.8),u(.6),u(.06));
-  // backpack
-  ctx.fillStyle='#ffc83d';ctx.beginPath();ctx.roundRect(u(-.2),u(-1.14),u(.4),u(.36),u(.08));ctx.fill();
-  ctx.fillStyle='#e0a21f';ctx.fillRect(u(-.14),u(-.98),u(.28),u(.04));
-  ctx.strokeStyle='#2b1a12';ctx.lineWidth=u(.02);ctx.beginPath();ctx.roundRect(u(-.2),u(-1.14),u(.4),u(.36),u(.08));ctx.stroke();
-  // head
-  const hb=Math.abs(sw)*u(.02);
-  ctx.translate(0,-hb);
-  ctx.fillStyle='#f2c49b';for(const side of[-1,1]){ctx.beginPath();ctx.arc(u(side*.25),u(-1.4),u(.07),0,7);ctx.fill();}
-  ctx.fillStyle='#f2c49b';ctx.beginPath();ctx.arc(0,u(-1.42),u(.25),0,7);ctx.fill();
-  // hair (back of head) with spikes
-  ctx.fillStyle='#1d1410';ctx.beginPath();ctx.arc(0,u(-1.44),u(.25),Math.PI*0.95,Math.PI*2.05);ctx.lineTo(u(.24),u(-1.3));ctx.quadraticCurveTo(0,u(-1.2),u(-.24),u(-1.3));ctx.closePath();ctx.fill();
-  for(let i=-2;i<=2;i++){ctx.beginPath();ctx.moveTo(u(i*.09-.07),u(-1.62));ctx.lineTo(u(i*.11),u(-1.8+Math.abs(i)*.04));ctx.lineTo(u(i*.09+.07),u(-1.62));ctx.fill();}
-  // headband + tails
-  ctx.fillStyle='#e0262b';ctx.fillRect(u(-.26),u(-1.53),u(.52),u(.08));
-  const fl=Math.sin(S.t*18)*.06;
-  ctx.beginPath();ctx.moveTo(u(-.02),u(-1.5));ctx.quadraticCurveTo(u(-.2),u(-1.38+fl),u(-.42),u(-1.44-fl));ctx.lineTo(u(-.4),u(-1.36-fl));ctx.quadraticCurveTo(u(-.2),u(-1.32+fl),u(-.02),u(-1.45));ctx.fill();
-  ctx.beginPath();ctx.moveTo(u(.02),u(-1.5));ctx.quadraticCurveTo(u(.22),u(-1.36-fl),u(.44),u(-1.4+fl));ctx.lineTo(u(.42),u(-1.32+fl));ctx.quadraticCurveTo(u(.22),u(-1.3-fl),u(.02),u(-1.45));ctx.fill();
+  const air=S.py>0.05;
+  drawGirl(ctx,u,{sw:dead?0:Math.sin(S.phase),air,front:air||!!dead,dead,t:S.t});
   ctx.restore();
   // shield bubble
   if(S.shield>0||S.flash>0){
@@ -467,6 +494,21 @@ function render(){
   ctx.restore();
 }
 
+/* ---------- portraits on the cards ---------- */
+function drawPortraits(t){
+  for(const [id,over] of [['portraitStart',false],['portraitOver',true]]){
+    const c=$(id);if(c.closest('[hidden]'))continue;
+    const d=Math.min(2,window.devicePixelRatio||1);
+    if(c.width!==120*d){c.width=120*d;c.height=140*d;}
+    const g=c.getContext('2d');g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,120,140);
+    g.fillStyle='rgba(43,26,18,.12)';g.beginPath();g.ellipse(60,132,30,6,0,0,7);g.fill();
+    g.save();g.translate(60,130-(over?0:Math.abs(Math.sin(t*4))*6));
+    if(over)g.rotate(Math.sin(t*3)*.08);
+    drawGirl(g,v=>v*68,{front:true,wave:over?0:1,dead:over?1:0,t});
+    g.restore();
+  }
+}
+
 /* ---------- loop ---------- */
 let last=performance.now();
 function frame(now){
@@ -475,6 +517,7 @@ function frame(now){
   else if(state==='title'){S.dist+=dt*6;S.t+=dt;for(const t of S.trees)t.z-=dt*6;S.trees=S.trees.filter(t=>t.z>zNear);S.treeAcc+=dt*6;if(S.treeAcc>3.5){S.treeAcc=0;addTrees(ZFAR);}}
   else if(state==='over')update(dt);
   render();
+  drawPortraits(now/1000);
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
