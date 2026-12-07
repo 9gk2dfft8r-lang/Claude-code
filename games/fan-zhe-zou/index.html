@@ -147,8 +147,8 @@ button:focus-visible{outline:3px solid var(--red);outline-offset:3px}
 <div class="ov" id="ovStart"><div class="card">
   <h2>听指挥，但要反着听</h2>
   <p>指挥官<strong>面对着</strong>你们站着。他说的“左”，是<strong>他自己</strong>的左——也就是你们的<strong>右</strong>。他自己并不知道这一点。</p>
-  <p>他喊“向左”，你就往<strong>右</strong>挪；喊“向右”，你就往<strong>左</strong>挪。按反了或者发呆，他就再说一遍。</p>
-  <p>说到第三遍还不动，他会当场爆发，然后用手比划给你看。</p>
+  <p>他每次都喊“你们向左”，你要往<strong>右</strong>挪才算听对。往左挪或者发呆，他就再说一遍。</p>
+  <p>说到第三遍还没听对，他会当场爆发，然后用手往他的左边比划给你看——也就是你们的右边。</p>
   <p>第一遍就对得 3 分，第二遍 2 分，第三遍 1 分，被骂完才对 1 分。被骂完还错就丢一条命。</p>
   <p class="who">键盘：← → 或 A / D 移动，空格开始。</p>
   <button class="go" id="bStart">立正！开始</button>
@@ -203,14 +203,15 @@ function dur(){return Math.max(1300,2900-S.round*70)}
 function place(){$('team').style.transform=`translateX(${SLOT[S.pos]}px)`}
 
 function start(){
-  clearAll();S={round:0,score:0,lives:3,pos:2,word:'',times:0,phase:'idle'};
+  clearAll();S={round:0,score:0,lives:3,pos:0,word:'',times:0,phase:'idle'};
   $('ovStart').hidden=true;$('ovOver').hidden=true;place();hud();arms('');mood(0);
   say('全体都有！听我口令。',0);wait(next,1300);
 }
 function next(){
   S.round++;hud();arms('');S.times=0;
-  const opts=S.pos===4?['右']:S.pos===0?['左']:['左','右'];
-  S.word=opts[Math.random()*opts.length|0];utter();
+  S.word='左';
+  if(S.pos===4){S.pos=0;place();say('全体回到原位！再来！',0);wait(utter,1300);return}
+  utter();
 }
 // 他说"左"= 你们屏幕上的右（+1）
 const need=()=>S.word==='左'?1:-1;
@@ -224,7 +225,7 @@ function rage(){
   S.phase='rage';mood(3);arms(S.word);
   const c=$('cmd');c.classList.remove('shake');c.getBoundingClientRect();c.classList.add('shake');
   say(RAGE,3);
-  wait(()=>{if(S.phase==='rage')bubble.textContent=RAGE+`（手往${S.word==='左'?'他的左边——你们的右边':'他的右边——你们的左边'}一指）`},700);
+  wait(()=>{if(S.phase==='rage')bubble.textContent=RAGE+'（左手往他的左边一指——你们的右边）'},700);
   timer(dur()+900,true,fail);
 }
 function move(dir){
