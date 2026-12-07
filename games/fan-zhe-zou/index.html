@@ -91,12 +91,6 @@ button:focus-visible{outline:3px solid var(--red);outline-offset:3px}
 <div class="wrap">
 <header>
   <h1>听指挥！</h1>
-  <div class="stats">
-    <span>回合<b id="sRound">0</b></span>
-    <span>得分<b id="sScore">0</b></span>
-    <span>最佳<b id="sBest">0</b></span>
-    <span>命<b id="lives">♥♥♥</b></span>
-  </div>
 </header>
 
 <div class="say" aria-live="polite">
@@ -159,9 +153,9 @@ button:focus-visible{outline:3px solid var(--red);outline-offset:3px}
 </svg>
 <div id="float"></div>
 <div class="ov" id="ovOver" hidden><div class="card">
-  <h2>解散！</h2>
+  <h2 id="endT">解散！</h2>
   <p id="overTxt"></p>
-  <button class="go" id="bAgain">再来一轮</button>
+  <button class="go" id="bAgain">再玩一次</button>
 </div></div>
 </div>
 
@@ -183,12 +177,10 @@ const SLOT=[-240,-120,0,120,240];
 const LINES=[w=>`你们向${w}！`,w=>`向${w}！听见没有？向${w}！`,w=>`向——${w}——！！！`];
 const RAGE='我都说了三遍了，你们耳朵聋吗！';
 const MOUTH=['M386 142 Q400 150 414 142','M386 144 L414 144','M386 146 Q400 138 414 146','M382 140 Q400 128 418 140 Q400 160 382 140Z'];
-let best=0;try{best=+localStorage.getItem('fzz-best')||0}catch(e){}
 let S,sound=true,tId=0,raf=0,later=[];
 
 function wait(fn,ms){later.push(setTimeout(fn,ms))}
 function clearAll(){later.forEach(clearTimeout);later=[];cancelAnimationFrame(raf);clearTimeout(tId)}
-function hud(){$('sRound').textContent=S.round;$('sScore').textContent=S.score;$('sBest').textContent=best;$('lives').textContent='♥'.repeat(S.lives)+'♡'.repeat(3-S.lives)}
 function mood(m){stage.dataset.mood=m;$('mouth').setAttribute('d',MOUTH[m]);$('mouth').setAttribute('fill',m===3?'#5a2a1a':'none')}
 function arms(word){$('armL').classList.toggle('point',word==='左');$('armR').classList.toggle('point',word==='右')}
 function say(t,lvl){
@@ -204,54 +196,45 @@ function timer(ms,hot,done){
   raf=requestAnimationFrame(step);tId=setTimeout(done,ms);
 }
 function stopTimer(){cancelAnimationFrame(raf);clearTimeout(tId);tbar.style.width='0'}
-function dur(){return Math.max(1300,2900-S.round*70)}
 function place(){$('team').style.transform=`translateX(${SLOT[S.pos]}px)`}
 
 function start(){
-  clearAll();S={round:0,score:0,lives:3,pos:0,word:'',times:0,phase:'idle'};
-  $('ovOver').hidden=true;place();hud();arms('');mood(0);
-  say('全体都有！听我口令。',0);wait(next,1300);
-}
-function next(){
-  S.round++;hud();arms('');S.times=0;
-  S.word='左';
-  if(S.pos===4){S.pos=0;place();say('全体回到原位！再来！',0);wait(utter,1300);return}
-  utter();
+  clearAll();S={pos:2,word:'左',times:0,phase:'idle'};
+  $('ovOver').hidden=true;place();arms('');mood(0);
+  say('全体都有！听我口令。',0);wait(utter,1300);
 }
 // 他说"左"= 你们屏幕上的右（+1）
 const need=()=>S.word==='左'?1:-1;
 function utter(){
   S.times++;S.phase='listen';mood(S.times-1);
   say(LINES[S.times-1](S.word),S.times-1);
-  timer(dur(),S.times===3,miss);
+  timer(2600,S.times===3,miss);
 }
 function miss(){if(S.phase==='listen'){S.times<3?utter():rage()}else if(S.phase==='rage')fail()}
 function rage(){
   S.phase='rage';mood(3);arms('');stopTimer();
   for(const [id,c] of [['cmd','shake'],['armR','slam'],['desk','thump'],['bang','on']]){const e=$(id);e.classList.remove(c);e.getBoundingClientRect();e.classList.add(c)}
   say(RAGE,3);
-  wait(()=>{if(S.phase!=='rage')return;$('armR').classList.remove('slam');arms(S.word);timer(dur()+1600,true,fail)},800);
+  wait(()=>{if(S.phase!=='rage')return;$('armR').classList.remove('slam');arms(S.word);timer(4200,true,fail)},800);
 }
+function end(title,txt){$('endT').textContent=title;$('overTxt').textContent=txt;$('ovOver').hidden=false;$('bAgain').focus()}
 function move(dir){
   if(!S||(S.phase!=='listen'&&S.phase!=='rage'))return;
   stopTimer();
   if(dir===need()){
-    const pts=S.phase==='rage'?1:[3,2,1][S.times-1];
-    S.score+=pts;S.pos+=dir;place();pop('+'+pts);
-    if(S.score>best){best=S.score;try{localStorage.setItem('fzz-best',best)}catch(e){}}
-    hud();mood(S.phase==='rage'?2:0);
-    say(S.phase==='rage'?'……这不就对了吗！早干嘛去了。':S.times===1?'好！反应很快。':'嗯，这还差不多。',0);
-    S.phase='done';wait(next,1200);
+    const raged=S.phase==='rage',n=S.times;
+    S.phase='done';S.pos+=dir;place();mood(raged?2:0);
+    say(raged?'……这不就对了吗！早干嘛去了。':n===1?'好！反应很快。':'嗯，这还差不多。',0);
+    wait(()=>end('完成',raged?'挨了一顿骂才挪对。':['第一遍就听懂了。','喊到第二遍才挪对。','喊到第三遍才挪对。'][n-1]),1800);
   }else{
     const t=$('teamIn');t.style.setProperty('--d',dir);t.classList.remove('nudge');t.getBoundingClientRect();t.classList.add('nudge');
     if(S.phase==='rage'){fail()}else{S.phase='wait';wait(()=>S.times<3?utter():rage(),500)}
   }
 }
 function fail(){
-  stopTimer();S.phase='done';S.lives--;hud();mood(3);
-  say(S.lives>0?'算了算了！下一个口令！':'全体解散！我不想再看见你们！',3);
-  if(S.lives>0)wait(next,1600);
-  else wait(()=>{arms('');$('overTxt').textContent=`坚持了 ${S.round} 个回合，得分 ${S.score}，最佳 ${best}。`;$('ovOver').hidden=false;$('bAgain').focus()},1600);
+  stopTimer();S.phase='done';mood(3);
+  say('全体解散！我不想再看见你们！',3);
+  wait(()=>end('解散！','骂完了还是没挪对。'),2000);
 }
 
 $('bAgain').onclick=start;
@@ -263,7 +246,6 @@ addEventListener('keydown',e=>{
   else if(k==='arrowright'||k==='d'){e.preventDefault();move(1)}
   else if((k===' '||k==='enter')&&!$('ovOver').hidden&&!(e.target instanceof HTMLButtonElement)){e.preventDefault();start()}
 });
-$('sBest').textContent=best;
 setTimeout(start,500);
 }
 </script>
