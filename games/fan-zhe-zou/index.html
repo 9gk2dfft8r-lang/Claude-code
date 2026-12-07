@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>我说的是向左！</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=ZCOOL+KuaiLe&family=Noto+Sans+SC:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 吵闹、好笑的操场训练，一个越来越上火的指挥官
+   IDEA: 一块沙土操场，指挥官站在台子上面对着你们
+   PICTURE: 指挥官（会皱眉、涨红、甩手指方向）+ 你们三个小兵的背影
+   COLOUR and TYPE: 操场沙黄 + 军绿 + 一抹怒红；ZCOOL KuaiLe 标题，Noto Sans SC 正文
+   LAYOUT: 顶部标题和计分，台词条，大舞台，底部两颗大按钮 */
+:root{color-scheme:light dark;
+  --bg:light-dark(#efe3c2,#1d2216);--ink:light-dark(#22260f,#f1ead2);
+  --sand:light-dark(#e3cd94,#5a4f30);--sky:light-dark(#cfe3d6,#26301f);
+  --olive:#4f6128;--olive2:#3a4a1c;--red:#e0342f;--card:light-dark(#fffaf0,#2b3220);--mut:light-dark(#5f6248,#b9b49a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans SC",system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:900px;margin:0 auto;padding:16px max(4vw,12px) 28px}
+header{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:8px 20px}
+h1{font:400 clamp(32px,6vw,48px)/1.05 "ZCOOL KuaiLe",sans-serif;margin:0;text-wrap:balance}
+.stats{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:15px;color:var(--mut)}
+.stats b{color:var(--ink);font-size:20px;font-variant-numeric:tabular-nums;margin-inline-start:4px}
+#lives{color:var(--red);letter-spacing:2px}
+.say{margin-top:14px;background:var(--card);border-radius:16px;padding:12px 18px 14px;position:relative;box-shadow:0 2px 0 rgba(0,0,0,.08)}
+.say::after{content:"";position:absolute;left:50%;bottom:-12px;margin-left:-12px;border:12px solid transparent;border-bottom:0;border-top-color:var(--card)}
+.who{font-size:13px;color:var(--mut)}
+#bubble{font:400 clamp(22px,4.4vw,34px)/1.2 "ZCOOL KuaiLe",sans-serif;min-height:1.25em}
+#bubble.l3{color:var(--red);font-size:clamp(24px,5.2vw,40px)}
+#bubble.pop{animation:pop .3s}
+@keyframes pop{0%{transform:scale(.9)}60%{transform:scale(1.05)}100%{transform:none}}
+.bar{height:6px;border-radius:3px;background:rgba(0,0,0,.08);margin-top:8px;overflow:hidden}
+#tbar{height:100%;width:0;background:var(--olive)}
+#tbar.hot{background:var(--red)}
+.stage{position:relative;margin-top:18px;border-radius:18px;overflow:hidden;aspect-ratio:16/10;background:var(--sky)}
+.stage svg{position:absolute;inset:0;width:100%;height:100%}
+#float{position:absolute;left:50%;top:62%;transform:translate(-50%,0);font:400 34px "ZCOOL KuaiLe",sans-serif;color:var(--olive);opacity:0;pointer-events:none;text-shadow:0 2px 0 #fff8}
+#float.go{animation:up .9s ease-out}
+#float.bad{color:var(--red)}
+@keyframes up{0%{opacity:0;transform:translate(-50%,10px)}20%{opacity:1}100%{opacity:0;transform:translate(-50%,-50px)}}
+.ctrl{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin-top:16px}
+button{font:inherit;cursor:pointer;border:0;border-radius:14px;min-height:44px}
+button:focus-visible{outline:3px solid var(--red);outline-offset:3px}
+.mv{background:var(--olive);color:#fff;font:400 clamp(22px,4vw,30px)/1 "ZCOOL KuaiLe",sans-serif;padding:20px 10px;box-shadow:0 5px 0 var(--olive2)}
+.mv:active{transform:translateY(4px);box-shadow:0 1px 0 var(--olive2)}
+.foot{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;margin-top:12px;font-size:14px;color:var(--mut)}
+.ghost{background:transparent;color:var(--mut);border:1.5px solid currentColor;padding:6px 14px;font-size:14px}
+.ov{position:absolute;inset:0;display:grid;place-items:center;background:rgba(20,24,12,.55);padding:16px}
+.ov[hidden]{display:none}
+.card{background:var(--card);color:var(--ink);border-radius:18px;padding:20px 22px;max-width:440px;width:100%;max-height:100%;overflow:auto}
+.card h2{font:400 28px/1.1 "ZCOOL KuaiLe",sans-serif;margin:0 0 8px}
+.card p{margin:6px 0;font-size:15px}
+.card .go{background:var(--red);color:#fff;font-size:18px;font-weight:700;padding:10px 26px;margin-top:10px}
+/* 指挥官的情绪 */
+#face{fill:#f1c8a0;transition:fill .3s}
+[data-mood="2"] #face{fill:#f2a98c}[data-mood="3"] #face{fill:#f0705e}
+.brow{transform-box:fill-box;transform-origin:center;transition:transform .2s}
+[data-mood="1"] #bL{transform:rotate(8deg)}[data-mood="1"] #bR{transform:rotate(-8deg)}
+[data-mood="2"] #bL{transform:rotate(16deg)}[data-mood="2"] #bR{transform:rotate(-16deg)}
+[data-mood="3"] #bL{transform:rotate(26deg) translateY(3px)}[data-mood="3"] #bR{transform:rotate(-26deg) translateY(3px)}
+#vein,#steam{opacity:0;transition:opacity .2s}
+[data-mood="2"] #vein,[data-mood="3"] #vein,[data-mood="3"] #steam{opacity:1}
+.arm{transition:transform .25s cubic-bezier(.3,1.6,.5,1)}
+#armR{transform:rotate(12deg)}#armL{transform:rotate(-12deg)}
+#armR.point{transform:rotate(90deg)}#armL.point{transform:rotate(-90deg)}
+#cmd.shake{animation:shake .08s 6}
+@keyframes shake{50%{transform:translateX(5px)}}
+#team{transition:transform .45s cubic-bezier(.4,1.4,.6,1)}
+#teamIn.nudge{animation:nudge .45s}
+@keyframes nudge{40%{transform:translateX(calc(var(--d)*45px))}70%{transform:translateX(calc(var(--d)*-8px))}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media(max-width:600px){.stage{aspect-ratio:4/3}.say{padding:10px 14px 12px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>我说的是向左！</h1>
+  <div class="stats">
+    <span>回合<b id="sRound">0</b></span>
+    <span>得分<b id="sScore">0</b></span>
+    <span>最佳<b id="sBest">0</b></span>
+    <span>命<b id="lives">♥♥♥</b></span>
+  </div>
+</header>
+
+<div class="say" aria-live="polite">
+  <div class="who">指挥官（面对着你们）：</div>
+  <div id="bubble">稍息！准备好了就开始。</div>
+  <div class="bar"><div id="tbar"></div></div>
+</div>
+
+<div class="stage" id="stage" data-mood="0">
+<svg viewBox="0 0 800 500" preserveAspectRatio="xMidYMid slice" aria-label="操场：指挥官站在台上面对三名士兵">
+  <!-- 远景 -->
+  <path d="M0 250 Q80 205 160 238 T330 228 T520 236 T700 222 T800 236 V340 H0Z" fill="#7f9a55" opacity=".55"/>
+  <path d="M0 290 Q120 262 260 284 T520 278 T800 286 V340 H0Z" fill="#6c8744" opacity=".7"/>
+  <rect x="0" y="320" width="800" height="180" fill="var(--sand)"/>
+  <!-- 旗杆 -->
+  <rect x="86" y="70" width="6" height="260" fill="#8a8a7a"/><circle cx="89" cy="68" r="7" fill="#c9a43a"/>
+  <path d="M92 80 Q125 70 150 84 T206 86 V128 Q180 116 150 126 T92 122Z" fill="var(--red)"/>
+  <!-- 站位点 -->
+  <g fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="3" stroke-dasharray="8 7">
+    <ellipse cx="160" cy="468" rx="46" ry="11"/><ellipse cx="280" cy="468" rx="46" ry="11"/><ellipse cx="400" cy="468" rx="46" ry="11"/><ellipse cx="520" cy="468" rx="46" ry="11"/><ellipse cx="640" cy="468" rx="46" ry="11"/>
+  </g>
+  <!-- 指挥台 -->
+  <ellipse cx="400" cy="356" rx="130" ry="14" fill="#000" opacity=".15"/>
+  <rect x="300" y="290" width="200" height="62" rx="6" fill="#9b6b3c"/>
+  <rect x="300" y="290" width="200" height="12" rx="6" fill="#b98550"/>
+  <!-- 指挥官 -->
+  <g id="cmd">
+    <g transform="translate(355 186)"><g class="arm" id="armR"><rect x="-13" y="-4" width="26" height="92" rx="13" fill="#5d7230"/><circle cx="0" cy="96" r="14" fill="#f1c8a0"/></g></g>
+    <g transform="translate(445 186)"><g class="arm" id="armL"><rect x="-13" y="-4" width="26" height="92" rx="13" fill="#5d7230"/><circle cx="0" cy="96" r="14" fill="#f1c8a0"/><path d="M-4 104 l4 22 l4 -22z" fill="#f1c8a0"/></g></g>
+    <rect x="348" y="166" width="104" height="128" rx="26" fill="var(--olive)"/>
+    <rect x="348" y="250" width="104" height="14" fill="#2f3a16"/><rect x="392" y="249" width="16" height="16" rx="3" fill="#c9a43a"/>
+    <path d="M400 168 l-16 24 h32z" fill="#e8e1c8"/>
+    <circle cx="380" cy="212" r="5" fill="#c9a43a"/><circle cx="420" cy="212" r="5" fill="#c9a43a"/>
+    <rect x="388" y="150" width="24" height="22" fill="#e9b88e"/>
+    <circle id="face" cx="400" cy="120" r="44"/>
+    <circle cx="356" cy="124" r="8" fill="#e9b88e"/><circle cx="444" cy="124" r="8" fill="#e9b88e"/>
+    <rect id="bL" class="brow" x="370" y="104" width="22" height="6" rx="3" fill="#2a2414"/>
+    <rect id="bR" class="brow" x="408" y="104" width="22" height="6" rx="3" fill="#2a2414"/>
+    <circle cx="382" cy="120" r="5" fill="#2a2414"/><circle cx="418" cy="120" r="5" fill="#2a2414"/>
+    <path id="mouth" d="M386 142 Q400 150 414 142" fill="none" stroke="#5a2a1a" stroke-width="4" stroke-linecap="round"/>
+    <path d="M352 98 Q400 52 448 98 Z" fill="var(--olive2)"/><rect x="352" y="88" width="96" height="12" fill="var(--red)"/>
+    <path d="M350 98 Q400 112 452 98 L446 104 Q400 116 354 104Z" fill="#1d240c"/>
+    <path d="M400 70 l4 9 h9 l-7 6 l3 9 l-9 -5 l-9 5 l3 -9 l-7 -6 h9z" fill="#e4c24a"/>
+    <g id="vein" stroke="var(--red)" stroke-width="4" stroke-linecap="round"><path d="M428 82 l8 8 M444 80 l-8 8 M430 96 l6 -6"/></g>
+    <g id="steam" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity="0"><path d="M342 70 q-10 -12 0 -24 t0 -24"/><path d="M458 70 q10 -12 0 -24 t0 -24"/></g>
+  </g>
+  <!-- 你们（背影） -->
+  <g transform="translate(400 0)"><g id="team"><g id="teamIn">
+    <g id="sol"><ellipse cx="0" cy="468" rx="30" ry="7" fill="#000" opacity=".18"/>
+      <rect x="-15" y="430" width="12" height="38" rx="5" fill="#2f3a16"/><rect x="3" y="430" width="12" height="38" rx="5" fill="#2f3a16"/>
+      <rect x="-24" y="384" width="48" height="56" rx="14" fill="var(--olive)"/>
+      <rect x="-16" y="392" width="32" height="34" rx="6" fill="#6a5a34"/><rect x="-16" y="392" width="32" height="8" rx="4" fill="#7b6a40"/>
+      <rect x="-31" y="390" width="10" height="40" rx="5" fill="#5d7230"/><rect x="21" y="390" width="10" height="40" rx="5" fill="#5d7230"/>
+      <circle cx="0" cy="372" r="16" fill="#e9b88e"/>
+      <path d="M-22 374 Q-22 344 0 344 Q22 344 22 374 Z" fill="var(--olive2)"/></g>
+    <use href="#sol" x="-62"/><use href="#sol" x="62"/>
+  </g></g></g>
+</svg>
+<div id="float"></div>
+<div class="ov" id="ovStart"><div class="card">
+  <h2>听指挥，但要反着听</h2>
+  <p>指挥官<strong>面对着</strong>你们站着。他说的“左”，是<strong>他自己</strong>的左——也就是你们的<strong>右</strong>。他自己并不知道这一点。</p>
+  <p>他喊“向左”，你就往<strong>右</strong>挪；喊“向右”，你就往<strong>左</strong>挪。按反了或者发呆，他就再说一遍。</p>
+  <p>说到第三遍还不动，他会当场爆发，然后用手比划给你看。</p>
+  <p>第一遍就对得 3 分，第二遍 2 分，第三遍 1 分，被骂完才对 1 分。被骂完还错就丢一条命。</p>
+  <p class="who">键盘：← → 或 A / D 移动，空格开始。</p>
+  <button class="go" id="bStart">立正！开始</button>
+</div></div>
+<div class="ov" id="ovOver" hidden><div class="card">
+  <h2>解散！</h2>
+  <p id="overTxt"></p>
+  <button class="go" id="bAgain">再来一轮</button>
+</div></div>
+</div>
+
+<div class="ctrl">
+  <button class="mv" id="bLeft" aria-label="往左挪">← 往左挪</button>
+  <button class="mv" id="bRight" aria-label="往右挪">往右挪 →</button>
+</div>
+<div class="foot">
+  <span>他的左 = 你的右。别告诉他。</span>
+  <button class="ghost" id="bSound" aria-pressed="true">声音：开</button>
+</div>
+</div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const stage=$('stage'),bubble=$('bubble'),tbar=$('tbar'),flt=$('float');
+const SLOT=[-240,-120,0,120,240];
+const LINES=[w=>`你们向${w}！`,w=>`向${w}！听见没有？向${w}！`,w=>`向——${w}——！！！`];
+const RAGE='我都说了三遍了，你们耳朵聋吗！';
+const MOUTH=['M386 142 Q400 150 414 142','M386 144 L414 144','M386 146 Q400 138 414 146','M382 140 Q400 128 418 140 Q400 160 382 140Z'];
+let best=0;try{best=+localStorage.getItem('fzz-best')||0}catch(e){}
+let S,sound=true,tId=0,raf=0,later=[];
+
+function wait(fn,ms){later.push(setTimeout(fn,ms))}
+function clearAll(){later.forEach(clearTimeout);later=[];cancelAnimationFrame(raf);clearTimeout(tId)}
+function hud(){$('sRound').textContent=S.round;$('sScore').textContent=S.score;$('sBest').textContent=best;$('lives').textContent='♥'.repeat(S.lives)+'♡'.repeat(3-S.lives)}
+function mood(m){stage.dataset.mood=m;$('mouth').setAttribute('d',MOUTH[m]);$('mouth').setAttribute('fill',m===3?'#5a2a1a':'none')}
+function arms(word){$('armL').classList.toggle('point',word==='左');$('armR').classList.toggle('point',word==='右')}
+function say(t,lvl){
+  bubble.textContent=t;bubble.className='l'+lvl;void bubble.offsetWidth;bubble.classList.add('pop');
+  if(!sound||!('speechSynthesis' in window))return;
+  try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='zh-CN';u.rate=1+lvl*.15;u.pitch=1+lvl*.12;speechSynthesis.speak(u)}catch(e){}
+}
+function pop(t,bad){flt.textContent=t;flt.className='';void flt.offsetWidth;flt.className='go'+(bad?' bad':'')}
+function timer(ms,hot,done){
+  cancelAnimationFrame(raf);clearTimeout(tId);tbar.classList.toggle('hot',hot);
+  const t0=performance.now();
+  const step=now=>{const p=Math.min(1,(now-t0)/ms);tbar.style.width=(100-p*100)+'%';if(p<1)raf=requestAnimationFrame(step)};
+  raf=requestAnimationFrame(step);tId=setTimeout(done,ms);
+}
+function stopTimer(){cancelAnimationFrame(raf);clearTimeout(tId);tbar.style.width='0'}
+function dur(){return Math.max(1300,2900-S.round*70)}
+function place(){$('team').style.transform=`translateX(${SLOT[S.pos]}px)`}
+
+function start(){
+  clearAll();S={round:0,score:0,lives:3,pos:2,word:'',times:0,phase:'idle'};
+  $('ovStart').hidden=true;$('ovOver').hidden=true;place();hud();arms('');mood(0);
+  say('全体都有！听我口令。',0);wait(next,1300);
+}
+function next(){
+  S.round++;hud();arms('');S.times=0;
+  const opts=S.pos===4?['右']:S.pos===0?['左']:['左','右'];
+  S.word=opts[Math.random()*opts.length|0];utter();
+}
+// 他说"左"= 你们屏幕上的右（+1）
+const need=()=>S.word==='左'?1:-1;
+function utter(){
+  S.times++;S.phase='listen';mood(S.times-1);
+  say(LINES[S.times-1](S.word),S.times-1);
+  timer(dur(),S.times===3,miss);
+}
+function miss(){if(S.phase==='listen'){S.times<3?utter():rage()}else if(S.phase==='rage')fail()}
+function rage(){
+  S.phase='rage';mood(3);arms(S.word);
+  const c=$('cmd');c.classList.remove('shake');c.getBoundingClientRect();c.classList.add('shake');
+  say(RAGE,3);
+  wait(()=>{if(S.phase==='rage')bubble.textContent=RAGE+`（手往${S.word==='左'?'他的左边——你们的右边':'他的右边——你们的左边'}一指）`},700);
+  timer(dur()+900,true,fail);
+}
+function move(dir){
+  if(!S||(S.phase!=='listen'&&S.phase!=='rage'))return;
+  stopTimer();
+  if(dir===need()){
+    const pts=S.phase==='rage'?1:[3,2,1][S.times-1];
+    S.score+=pts;S.pos+=dir;place();pop('+'+pts);
+    if(S.score>best){best=S.score;try{localStorage.setItem('fzz-best',best)}catch(e){}}
+    hud();mood(S.phase==='rage'?2:0);
+    say(S.phase==='rage'?'……这不就对了吗！早干嘛去了。':S.times===1?'好！反应很快。':'嗯，这还差不多。',0);
+    S.phase='done';wait(next,1200);
+  }else{
+    const t=$('teamIn');t.style.setProperty('--d',dir);t.classList.remove('nudge');t.getBoundingClientRect();t.classList.add('nudge');
+    pop('反了！',true);
+    if(S.phase==='rage'){fail()}else{S.phase='wait';wait(()=>S.times<3?utter():rage(),500)}
+  }
+}
+function fail(){
+  stopTimer();S.phase='done';S.lives--;hud();mood(3);
+  say(S.lives>0?'算了算了！下一个口令！':'全体解散！我不想再看见你们！',3);
+  if(S.lives>0)wait(next,1600);
+  else wait(()=>{arms('');$('overTxt').textContent=`坚持了 ${S.round} 个回合，得分 ${S.score}，最佳 ${best}。`;$('ovOver').hidden=false;$('bAgain').focus()},1600);
+}
+
+$('bStart').onclick=start;$('bAgain').onclick=start;
+$('bLeft').onclick=()=>move(-1);$('bRight').onclick=()=>move(1);
+$('bSound').onclick=e=>{sound=!sound;e.currentTarget.textContent='声音：'+(sound?'开':'关');e.currentTarget.setAttribute('aria-pressed',sound);if(!sound)try{speechSynthesis.cancel()}catch(x){}};
+addEventListener('keydown',e=>{
+  const k=e.key.toLowerCase();
+  if(k==='arrowleft'||k==='a'){e.preventDefault();move(-1)}
+  else if(k==='arrowright'||k==='d'){e.preventDefault();move(1)}
+  else if((k===' '||k==='enter')&&(!$('ovStart').hidden||!$('ovOver').hidden)&&!(e.target instanceof HTMLButtonElement)){e.preventDefault();start()}
+});
+$('sBest').textContent=best;
+}
+</script>
+</body>
+</html>
